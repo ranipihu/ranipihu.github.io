@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgentWell – Study Session Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#0b2545;--mute:#51647a;--line:#cfd8e1;--acc:#0b2545;--onacc:#fff;--gold:#b3a369;--me:#dfe8f1;--bot:#f7f9fb;--warn:#fff3d6;--warnink:#5a4300;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c1622;--card:#142233;--ink:#e6edf4;--mute:#9db0c4;--line:#2a3d52;--acc:#b3a369;--onacc:#0c1622;--me:#1e3550;--bot:#101d2b;--warn:#3a3014;--warnink:#f2e2a8}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1622;--card:#142233;--ink:#e6edf4;--mute:#9db0c4;--line:#2a3d52;--acc:#b3a369;--onacc:#0c1622;--me:#1e3550;--bot:#101d2b;--warn:#3a3014;--warnink:#f2e2a8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.2;margin:0 0 8px}
+h1{font-size:30px}h2{font-size:22px;margin-top:4px}
+p.sub{color:var(--mute);margin:0 0 18px;max-width:60ch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+label.f{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],input[type=number],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:6px;padding:10px 16px;border:1px solid var(--acc);background:var(--acc);color:var(--onacc)}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.q{padding:12px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}
+.opts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px}
+.opts label{display:flex;gap:5px;align-items:center;font-size:14px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.timer{font:600 28px Newsreader,Georgia,serif;font-variant-numeric:tabular-nums}
+.pill{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+#log{height:min(52vh,460px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px}
+.m{max-width:88%;padding:10px 12px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--me)}.m.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--line)}
+.row{display:flex;gap:8px;margin-top:10px}.row input{flex:1}
+.note{background:var(--warn);color:var(--warnink);border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.sl{display:flex;gap:10px;align-items:center}.sl input{flex:1}.sl b{width:2.5em;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.scroll{overflow-x:auto}
+.neg{color:#1d7a4d;font-weight:600}.pos{color:#b3261e;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>AgentWell study session</h1>
+<p class="sub">A research prototype for the AI-supported academic success pilot. The tutor helps you learn a topic, checks in on stress, and supports your confidence. It is not a therapist or medical tool.</p>
+<div id="app"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const PSS=["In the last few minutes, how often have you felt unable to control the important things in your life?","How often have you felt confident about your ability to handle your personal problems?","How often have you felt that things were going your way?","How often have you felt difficulties were piling up so high that you could not overcome them?"];
+const REV=[1,2];
+const SE=["I can explain this concept to a peer.","I can solve typical problems on this topic.","I can apply this concept to a new situation.","I can identify my own mistakes on this topic.","I can learn the rest of this material on my own."];
+const TIPS=["Try a 60-second grounding exercise: name 5 things you can see, 4 you can touch, 3 you can hear, 2 you can smell and 1 you can taste.","Try paced breathing for one minute: breathe in for 4 counts, out for 6.","Try a reframe: swap “I can’t do this” for “I haven’t figured this out yet. What is one small piece I can try?”","Pick the single next task that matters most and set aside everything else for the next 10 minutes.","Stand up, stretch, and drink some water. A 2-minute break often helps the next stretch go faster."];
+const CRISIS=/suicid|kill myself|self.?harm|hurt myself|end it all|don.?t want to live|want to die/i;
+const SYSTEM="You are AgentWell, a warm, concise Socratic study tutor for Georgia Tech engineering undergraduates. Help the student understand their chosen topic: explain concepts in small steps, ask one short check-for-understanding question at a time, and encourage them to explain ideas in their own words rather than handing over answers to graded work. Acknowledge effort and progress to build confidence. Keep replies under 150 words. You are not a therapist: give no clinical or medical advice and no diagnoses. If the student shows high distress, respond kindly and point them to the Georgia Tech Counseling Center and the 988 Suicide & Crisis Lifeline. Never ask for private health information, student records or personal details.";
+const CARE="If you are in distress, please contact the Georgia Tech Counseling Center (CARE) or call or text 988 (Suicide & Crisis Lifeline). If you are in immediate danger, call 911.";
+let sessions=[];try{sessions=JSON.parse(localStorage.getItem('aw_sessions')||'[]')}catch(e){}
+let S={}, timer=null, sample=null, downloads=null;
+(async()=>{try{sample=await claude.use('sample')}catch(e){}try{downloads=await claude.use('downloads')}catch(e){}})();
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function radios(name,labels,start=0){return `<div class="opts">`+labels.map((l,i)=>`<label><input type="radio" name="${name}" value="${i+start}"> ${l}</label>`).join('')+`</div>`}
+function pssForm(p){return PSS.map((q,i)=>`<div class="q"><div>${esc(q)}${REV.includes(i)?'':''}</div>${radios(p+i,['Never','Almost never','Sometimes','Fairly often','Very often'])}</div>`).join('')}
+function pssScore(p){let t=0;for(let i=0;i<4;i++){const r=document.querySelector(`input[name="${p+i}"]:checked`);if(!r)return null;let v=+r.value;t+=REV.includes(i)?4-v:v}return t}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+function setup(){
+ const n=sessions.length+1;
+ app.innerHTML=`<div class="card"><h2>Start a session</h2>
+ <label class="f" for="code">Participant code</label><input type="text" id="code" placeholder="e.g. P01" value="${esc(S.code||'')}">
+ <label class="f" for="cond">Condition for this session</label>
+ <select id="cond"><option value="Agent">Agent (study with the tutor)</option><option value="No Agent">No Agent (study on your own)</option></select>
+ <label class="f" for="course">Course</label><input type="text" id="course" value="${esc(S.course||'')}" placeholder="e.g. ISyE 3770">
+ <label class="f" for="topic">Topic you have not yet reviewed</label><input type="text" id="topic" placeholder="e.g. Poisson processes">
+ <label class="f" for="goal">Study goal</label><input type="text" id="goal" placeholder="What do you want to understand by the end?">
+ <div class="note">Do not enter private health information, student records, restricted assignment answers or other sensitive details.</div>
+ <label class="f"><input type="checkbox" id="consent"> I have given informed consent and understand I can stop at any time.</label></div>
+ <div class="card"><h2>Before you begin: stress check (PSS-4)</h2><p class="sub">Answer for how you feel right now.</p>${pssForm('pre')}</div>
+ <button id="go">Start 60-minute session</button> <span class="pill">Session ${n} of 8</span>`;
+ $('#go').onclick=()=>{
+  const code=$('#code').value.trim(),topic=$('#topic').value.trim(),pre=pssScore('pre');
+  if(!code||!topic||!$('#consent').checked||pre===null){alert('Please add a participant code and topic, confirm consent, and answer all four stress questions.');return}
+  S={code,cond:$('#cond').value,course:$('#course').value.trim(),topic,goal:$('#goal').value.trim()||topic,pre,n,elapsed:0,hist:[],checkin:'',checked:false,exch:0,busy:false,started:new Date().toISOString()};
+  session()}
+}
+
+function session(){
+ const ag=S.cond==='Agent';
+ app.innerHTML=`<div class="card"><div class="bar"><div><span class="pill">${esc(S.cond)}</span> <span class="pill">${esc(S.topic)}</span></div><div class="timer" id="t">60:00</div></div>
+ ${ag?`<div id="log" aria-live="polite"></div><div id="ci"></div><div class="row"><input type="text" id="msg" placeholder="Ask a question or explain a concept in your own words" aria-label="Message to tutor"><button id="send">Send</button></div>`
+ :`<p class="sub">Study independently with your notes, textbook and web search. No AI tools for this session.</p>`}
+ <div class="row"><button class="alt" id="end">End session</button><button class="alt" id="skip" title="Prototype only">Jump to 30:00 mark (demo)</button></div></div>`;
+ if(ag){bot(`Hi! I’m your study tutor. Your goal today: “${S.goal}”. What do you already know about ${S.topic}, even if it’s only a little?`);
+  $('#send').onclick=send;$('#msg').onkeydown=e=>{if(e.key==='Enter')send()}}
+ $('#end').onclick=finish;$('#skip').onclick=()=>{S.elapsed=Math.max(S.elapsed,1799);tick()};
+ clearInterval(timer);timer=setInterval(()=>{S.elapsed++;tick()},1000);
+}
+function tick(){
+ $('#t').textContent=fmt(Math.max(0,3600-S.elapsed));
+ if(S.cond==='Agent'&&!S.checked&&S.elapsed>=1800){S.checked=true;checkin()}
+ if(S.elapsed>=3600){finish()}
+}
+function addMsg(cls,txt){const d=document.createElement('div');d.className='m '+cls;d.textContent=txt;const l=$('#log');l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
+function bot(t){return addMsg('bot',t)}
+function checkin(){
+ $('#ci').innerHTML=`<div class="note"><b>Mid-session check-in.</b> How stressed do you feel right now?<div class="five">${[1,2,3,4,5].map(i=>`<button class="alt" data-r="${i}">${i}</button>`).join('')}</div><span style="font-size:13px">1 = calm and comfortable, 5 = generally stressed and overwhelmed</span></div>`;
+ $('#ci').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const r=+b.dataset.r;S.checkin=r;$('#ci').innerHTML='';
+  bot(r>=3?`Thanks for being honest. That sounds like a lot right now. One small thing that might help:\n\n${TIPS[Math.floor(Math.random()*TIPS.length)]}\n\nWhen you’re ready, we can pick up where we left off. You don’t have to figure it all out at once.`:`Glad you’re feeling steady. Let’s keep going. What part of ${S.topic} feels least clear so far?`)})
+}
+async function send(){
+ const inp=$('#msg'),t=inp.value.trim();if(!t||S.busy)return;inp.value='';addMsg('me',t);S.exch++;
+ if(CRISIS.test(t)){bot("I’m really glad you told me, and I’m concerned about how you’re feeling. I’m not able to give the kind of support you deserve here. "+CARE+" Your study session can wait.");return}
+ if(!sample){bot('The tutor connection is unavailable in this view. Open the page in Claude to enable the live tutor.');return}
+ S.hist.push({role:'user',content:t});S.busy=true;const el=bot('…');
+ const input=S.hist.map((m,i)=>i===0?{role:'user',content:`${SYSTEM}\n\nTopic: ${S.topic}. Student goal: ${S.goal}.\n\nStudent: ${m.content}`}:m);
+ try{const r=await sample(input,{cache:false,modelTier:'quick',onText:({text})=>{el.textContent=text;$('#log').scrollTop=1e6}});
+  el.textContent=r.text;S.hist.push({role:'assistant',content:r.text})}
+ catch(e){el.textContent=e&&e.code==='not_granted'?'The tutor needs your permission to run. Reload and allow it when asked.':'The tutor is unavailable right now. Try again in a moment.';S.hist.pop()}
+ S.busy=false}
+
+function finish(){
+ clearInterval(timer);const mins=Math.round(S.elapsed/60);
+ const closing=S.cond==='Agent'?`<div class="note"><b>Nice work.</b> You put in real effort on ${esc(S.topic)} today. Before you move on, take a short recovery break: stretch, hydrate, or step outside for a few minutes.</div>`:'';
+ app.innerHTML=`${closing}<div class="card"><h2>After your session: stress check (PSS-4)</h2>${pssForm('post')}</div>
+ <div class="card"><h2>Confidence on this topic</h2><p class="sub">Rate how confident you are, from 0 (cannot do at all) to 100 (highly certain I can do).</p>
+ ${SE.map((q,i)=>`<div class="q"><div>${q}</div><div class="sl"><input type="range" min="0" max="100" value="50" id="se${i}" aria-label="${esc(q)}"><b id="sv${i}">50</b></div></div>`).join('')}</div>
+ <div class="card"><h2>Quiz and log</h2>
+ <label class="f" for="quiz">Quiz score (0–10 correct, from the researcher-designed quiz)</label><input type="number" id="quiz" min="0" max="10">
+ <label class="f" for="diff">Topic difficulty (1 = easy, 5 = very hard)</label><input type="number" id="diff" min="1" max="5">
+ ${S.cond==='Agent'?`<label class="f" for="help">How helpful was the tutor overall? (1–5)</label><input type="number" id="help" min="1" max="5">`:''}
+ <label class="f" for="str">Any significant academic stressors earlier today?</label><textarea id="str" rows="2"></textarea></div>
+ <button id="save">Save session</button>`;
+ for(let i=0;i<5;i++)$('#se'+i).oninput=e=>$('#sv'+i).textContent=e.target.value;
+ $('#save').onclick=()=>{
+  const post=pssScore('post'),q=$('#quiz').value,d=$('#diff').value;
+  if(post===null||q===''||d===''){alert('Please answer the four stress questions and enter the quiz score and difficulty.');return}
+  const se=[0,1,2,3,4].reduce((a,i)=>a+ +$('#se'+i).value,0)/5;
+  const rec={code:S.code,session:S.n,condition:S.cond,date:S.started.slice(0,10),course:S.course,topic:S.topic,pss4_pre:S.pre,pss4_post:post,pss4_change:post-S.pre,self_efficacy:se,quiz:+q,difficulty:+d,midcheckin_1to5:S.checkin,helpfulness_1to5:S.cond==='Agent'?($('#help').value||''):'',agent_exchanges:S.cond==='Agent'?S.exch:'',minutes:mins,stressors:$('#str').value.trim()};
+  sessions.push(rec);try{localStorage.setItem('aw_sessions',JSON.stringify(sessions))}catch(e){}
+  summary()}
+}
+
+function toCSV(){const k=Object.keys(sessions[0]);return [k.join(','),...sessions.map(r=>k.map(c=>'"'+String(r[c]).replace(/"/g,'""')+'"').join(','))].join('\n')}
+function summary(){
+ const rows=sessions.map(r=>`<tr><td>${r.session}</td><td>${esc(r.condition)}</td><td>${r.pss4_pre}→${r.pss4_post}</td><td class="${r.pss4_change<0?'neg':r.pss4_change>0?'pos':''}">${r.pss4_change>0?'+':''}${r.pss4_change}</td><td>${r.self_efficacy.toFixed(0)}</td><td>${r.quiz}/10</td></tr>`).join('');
+ const mean=(c,f)=>{const a=sessions.filter(r=>r.condition===c).map(f);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2):'–'};
+ app.innerHTML=`<div class="card"><h2>Session saved</h2><p class="sub">Mean PSS-4 change by condition (negative means less stress): Agent ${mean('Agent',r=>r.pss4_change)}, No Agent ${mean('No Agent',r=>r.pss4_change)}. Descriptive only; the proposal uses per-participant effect sizes, not significance tests.</p>
+ <div class="scroll"><table><tr><th>#</th><th>Condition</th><th>PSS-4</th><th>Change</th><th>Self-efficacy</th><th>Quiz</th></tr>${rows}</table></div></div>
+ <button id="next">Start next session</button> <button class="alt" id="dl">Download data (CSV)</button> <button class="alt" id="clr">Clear saved data</button><div id="out"></div>`;
+ $('#next').onclick=()=>{S={code:S.code,course:S.course};setup()};
+ $('#dl').onclick=async()=>{const csv=toCSV();try{if(!downloads)throw 0;await downloads.save({filename:'agentwell-data.csv',data:csv})}catch(e){$('#out').innerHTML='<p class="sub">Download unavailable here. Copy the data below:</p><textarea rows="8" readonly></textarea>';$('#out textarea').value=csv}};
+ $('#clr').onclick=()=>{if(confirm('Delete all saved sessions on this device?')){sessions=[];try{localStorage.removeItem('aw_sessions')}catch(e){}S={};setup()}};
+}
+setup();
+</script>
+</body>
+</html>
